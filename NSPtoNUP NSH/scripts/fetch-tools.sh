@@ -99,10 +99,11 @@ fi
 git -C "${WORK}/nup" -c advice.detachedHead=false checkout -q -f "$NUP_REF"
 # Fix the meta TLV numbering: upstream 1d904e1 made it start at 0 (NPDM = 0), but SPEC §5 starts at 0x0001
 # (icon 0x0003, name 0x0005), so every record is off by one and spec readers find no icon or name.
-# Skipped automatically once upstream fixes it
+# Skipped automatically once upstream fixes it: upstream PR #28 writes NPDM = auto() (IntEnum's auto() starts at 1),
+# older code wrote TLV_NPDM = 0x0001
 FORMAT_PY="${WORK}/nup/tools/nup/nup/format.py"
 perl -pi -e 's/^    NPDM = 0\r?$/    NPDM = 1/' "$FORMAT_PY"
-grep -q '^    NPDM = 1' "$FORMAT_PY" || grep -q '^TLV_NPDM = 0x0001' "$FORMAT_PY" \
+grep -q -E '^    NPDM = (1|auto\(\))' "$FORMAT_PY" || grep -q '^TLV_NPDM = 0x0001' "$FORMAT_PY" \
   || fail "Can't confirm the TLV numbering in nup's format.py; check it before building"
 VENV="${WORK}/nup-venv"
 [[ -d "$VENV" ]] || uv venv -q -p 3.13 "$VENV"
